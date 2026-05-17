@@ -1,0 +1,99 @@
+name: Customer Service Agent
+version: "1.0"
+description: A customer service voice agent with order lookup and transfer capabilities
+
+settings:
+  llm:
+    provider: openai
+    model: gpt-4o-mini
+    api_key: ${OPENAI_API_KEY}
+    base_url: https://api.openai.com/v1
+  tts:
+    provider: edge
+    voice: zh-CN-YunxiNeural
+  stt:
+    provider: openai
+    model: whisper-1
+  max_duration: 600
+  language: zh-CN
+
+flow:
+  - id: greeting
+    type: greeting
+    message: "您好，欢迎致电客服中心。请问有什么可以帮您？"
+    next: main_menu
+
+  - id: main_menu
+    type: intent
+    intents:
+      - name: order_query
+        patterns:
+          - "订单"
+          - "查询"
+          - "物流"
+          - "快递"
+        next: ask_order_number
+      - name: complaint
+        patterns:
+          - "投诉"
+          - "不满"
+          - "差评"
+          - "问题"
+        next: handle_complaint
+      - name: human_service
+        patterns:
+          - "人工"
+          - "转人工"
+          - "客服"
+          - "真人"
+        next: transfer_human
+      - name: farewell
+        patterns:
+          - "再见"
+          - "没事了"
+          - "挂了"
+          - "谢谢"
+        next: goodbye
+      - name: default
+        next: ai_response
+
+  - id: ask_order_number
+    type: collect_input
+    message: "好的，请提供您的订单号。"
+    timeout: 15
+    no_input_message: "请问您能提供订单号吗？"
+    no_input_retries: 2
+    next: lookup_order
+
+  - id: lookup_order
+    type: response
+    llm_prompt: |
+      你是一个客服助手。用户提供了订单号：{user_input}。
+      请友好地告知用户订单查询功能正在维护中，建议用户稍后再试或通过APP查看。
+      保持简洁礼貌。
+    next: main_menu
+
+  - id: handle_complaint
+    type: response
+    llm_prompt: |
+      你是一个专业的客服助手，正在处理客户投诉。用户说：{user_input}。
+      请认真倾听用户的问题，表示理解和歉意，并提供初步的解决方案。
+      如果问题复杂，建议转接人工客服。
+    next: main_menu
+
+  - id: transfer_human
+    type: transfer
+    message: "好的，正在为您转接人工客服，请稍候..."
+    transfer_to: "human-service-queue"
+
+  - id: ai_response
+    type: response
+    llm_prompt: |
+      你是一个专业的客服助手。用户说：{user_input}。
+      请根据用户的问题提供帮助。如果不确定，建议用户转接人工客服。
+      保持简洁、礼貌、专业。
+    next: main_menu
+
+  - id: goodbye
+    type: hangup
+    message: "感谢您的来电，祝您生活愉快，再见！"

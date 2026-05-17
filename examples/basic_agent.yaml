@@ -1,0 +1,52 @@
+name: Basic Agent
+version: "1.0"
+description: A simple voice AI agent
+
+settings:
+  llm:
+    provider: openai
+    model: gpt-4o-mini
+    api_key: ${OPENAI_API_KEY}
+    base_url: https://api.openai.com/v1
+  tts:
+    provider: edge
+    voice: zh-CN-XiaoxiaoNeural
+  stt:
+    provider: openai
+    model: whisper-1
+  max_duration: 300
+  language: zh-CN
+
+flow:
+  - id: greeting
+    type: greeting
+    message: "你好！我是智能助手，请问有什么可以帮您？"
+    next: await_input
+
+  - id: await_input
+    type: collect_input
+    timeout: 10
+    no_input_message: "请问您还在吗？"
+    no_input_retries: 3
+    next: process_intent
+
+  - id: process_intent
+    type: intent
+    intents:
+      - name: greeting
+        patterns: ["你好", "嗨", "hello"]
+        next: greeting
+      - name: farewell
+        patterns: ["再见", "拜拜", "bye"]
+        next: goodbye
+      - name: default
+        next: ai_response
+
+  - id: ai_response
+    type: response
+    llm_prompt: "你是一个友好的AI助手。用户说：{user_input}。请简洁回复。"
+    next: await_input
+
+  - id: goodbye
+    type: hangup
+    message: "感谢您的来电，再见！"

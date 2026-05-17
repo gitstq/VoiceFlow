@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+
+# VoiceFlow config
+.voiceflow/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Audio files
+*.wav
+*.mp3
+*.ogg

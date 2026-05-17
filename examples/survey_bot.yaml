@@ -1,0 +1,84 @@
+name: Survey Bot
+version: "1.0"
+description: An automated survey bot that collects user feedback
+
+settings:
+  llm:
+    provider: openai
+    model: gpt-4o-mini
+    api_key: ${OPENAI_API_KEY}
+    base_url: https://api.openai.com/v1
+  tts:
+    provider: edge
+    voice: zh-CN-XiaoyiNeural
+  stt:
+    provider: openai
+    model: whisper-1
+  max_duration: 300
+  language: zh-CN
+
+flow:
+  - id: intro
+    type: greeting
+    message: "您好！我们正在进行一项简短的满意度调查，大约需要2分钟。请问您愿意参与吗？"
+    next: check_consent
+
+  - id: check_consent
+    type: intent
+    intents:
+      - name: "yes"
+        patterns:
+          - "好"
+          - "可以"
+          - "愿意"
+          - "没问题"
+          - "行"
+        next: q1_rating
+      - name: "no"
+        patterns:
+          - "不"
+          - "不想"
+          - "忙"
+          - "没时间"
+        next: decline
+
+  - id: decline
+    type: hangup
+    message: "好的，感谢您的时间，再见！"
+
+  - id: q1_rating
+    type: collect_input
+    message: "第一个问题：请用1到10分评价您对我们服务的整体满意度。"
+    timeout: 15
+    no_input_message: "请问您能给出一个评分吗？1到10分。"
+    no_input_retries: 2
+    next: q2_feature
+
+  - id: q2_feature
+    type: collect_input
+    message: "第二个问题：您最常使用我们的哪项服务？"
+    timeout: 15
+    no_input_message: "请问您能告诉我您最常使用的服务吗？"
+    no_input_retries: 2
+    next: q3_improve
+
+  - id: q3_improve
+    type: collect_input
+    message: "第三个问题：您认为我们最需要改进的地方是什么？"
+    timeout: 20
+    no_input_message: "请问您有什么改进建议吗？"
+    no_input_retries: 2
+    next: thank_you
+
+  - id: thank_you
+    type: response
+    llm_prompt: |
+      你是一个友好的调查机器人。用户完成了调查。
+      用户的回答：
+      - 满意度评分：{user_input}
+      请简短感谢用户的参与，并告知他们的反馈对我们非常重要。
+    next: closing
+
+  - id: closing
+    type: hangup
+    message: "调查完成！非常感谢您的宝贵反馈，我们会持续改进服务质量。祝您生活愉快！"
